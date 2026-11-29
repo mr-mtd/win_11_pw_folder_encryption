@@ -207,7 +207,20 @@ internal static class FolderArchive
 
     internal static bool IsSafeName(string name) =>
         name.Length > 0 && name.Length <= 255 && name != "." && name != ".." &&
-        name.IndexOfAny(InvalidNameChars) < 0 && name.Trim().Length > 0;
+        name.IndexOfAny(InvalidNameChars) < 0 && name.Trim().Length > 0 &&
+        // Windows silently drops trailing dots and spaces, so "a." and "a" would be the same file.
+        !name.EndsWith('.') && !name.EndsWith(' ') &&
+        !IsReservedDeviceName(name);
+
+    /// <summary>CON, NUL, COM1, LPT1.txt… open a device instead of a file on Windows.</summary>
+    private static bool IsReservedDeviceName(string name)
+    {
+        int dot = name.IndexOf('.');
+        string stem = (dot < 0 ? name : name[..dot]).TrimEnd().ToUpperInvariant();
+        return stem is "CON" or "PRN" or "AUX" or "NUL" or "CONIN$" or "CONOUT$" ||
+               (stem.Length == 4 && (stem.StartsWith("COM") || stem.StartsWith("LPT")) &&
+                (char.IsAsciiDigit(stem[3]) || stem[3] is '\u00B9' or '\u00B2' or '\u00B3'));
+    }
 
     private static VaultException Damaged() => new("The encrypted file's contents are damaged.");
 }

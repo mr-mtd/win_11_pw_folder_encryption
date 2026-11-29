@@ -1,7 +1,8 @@
 name: Build
 
-# Every push / pull request: build and run the tests.
-# Pushing a tag like v1.0.0: also build the installer + portable exe and publish a GitHub Release.
+# Every push to main (including merged pull requests) and every pull request:
+# build, run the tests and produce the installer + portable exe as a workflow artifact.
+# Pushing a tag like v1.0.0: also publish a GitHub Release with those files attached.
 on:
   push:
     branches: [main]
@@ -9,12 +10,25 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read-only by default; only the release step below needs write access.
 permissions:
-  contents: write
+  contents: read
+
+# A newer push to the same branch or PR cancels the older run (tag builds always finish).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -26,11 +40,27 @@ jobs:
         id: ver
         shell: pwsh
         run: |
-          if ($env:GITHUB_REF -like 'refs/tags/v*') { $v = $env:GITHUB_REF_NAME.Substring(1) } else { $v = '0.0.0' }
+          # Tag v1.2.3 -> 1.2.3. Anything else -> 0.0.<run number>, so CI builds are numbered and never look like a release.
+          if ($env:GITHUB_REF -like 'refs/tags/v*') { $v = $env:GITHUB_REF_NAME.Substring(1) } else { $v = "0.0.$env:GITHUB_RUN_NUMBER" }
           "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Version: $v"
+
+      - name: Restore
+        run: dotnet restore FolderVault.sln
+
+      - name: Build
+        run: dotnet build FolderVault.sln -c Release --no-restore -p:Version=${{ steps.ver.outputs.version }}
 
       - name: Test
-        run: dotnet test tests/FolderVault.Tests -c Release
+        run: dotnet test tests/FolderVault.Tests -c Release --no-build --logger trx --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/*.trx
+          if-no-files-found: ignore
 
       - name: Publish app (for the installer)
         run: >
@@ -48,8 +78,9 @@ jobs:
       - name: Install Inno Setup
         shell: pwsh
         run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") -and -not (Test-Path "$env:ProgramFiles\Inno Setup 6\ISCC.exe")) {
             choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw "Installing Inno Setup failed" }
           }
 
       - name: Build installer
@@ -60,12 +91,14 @@ jobs:
           if (-not $iscc) { throw "ISCC.exe not found" }
           & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" installer\FolderVault.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item publish\portable\FolderVault.exe "dist\FolderVault-Portable-${{ steps.ver.outputs.version }}.exe"
 
       - uses: actions/upload-artifact@v4
         with:
           name: FolderVault-${{ steps.ver.outputs.version }}
           path: dist/*
+          if-no-files-found: error
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')

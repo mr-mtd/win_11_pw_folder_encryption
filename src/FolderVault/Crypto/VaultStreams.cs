@@ -37,7 +37,15 @@ internal sealed class EncryptingStream : Stream
 
         _plain = new byte[chunkSize];
         _cipher = new byte[chunkSize];
-        _inner.Write(_header.Raw);
+        try
+        {
+            _inner.Write(_header.Raw);
+        }
+        catch
+        {
+            _aes.Dispose();
+            throw;
+        }
     }
 
     public override void Write(ReadOnlySpan<byte> data)

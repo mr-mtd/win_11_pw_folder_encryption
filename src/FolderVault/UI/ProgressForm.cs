@@ -47,6 +47,8 @@ internal sealed class ProgressForm : Form
 
         var progress = new Progress<OperationProgress>(p =>
         {
+            // Reports are posted asynchronously and can arrive after the form has closed.
+            if (IsDisposed || Disposing) return;
             _bar.Value = (int)Math.Clamp(p.Fraction * 1000, 0, 1000);
             if (!_cts.IsCancellationRequested) _status.Text = p.Status;
         });
