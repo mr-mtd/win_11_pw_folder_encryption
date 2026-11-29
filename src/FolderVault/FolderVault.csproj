@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <AssemblyName>FolderVault</AssemblyName>
+    <RootNamespace>FolderVault</RootNamespace>
+    <Product>FolderVault</Product>
+    <Description>Encrypt folders with a password.</Description>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>Assets\FolderVault.ico</ApplicationIcon>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Lets the project build on non-Windows machines too (CI still builds on Windows). -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FolderVault.Tests" />
+  </ItemGroup>
+
+</Project>
