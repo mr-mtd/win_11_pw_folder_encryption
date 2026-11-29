@@ -1,7 +1,8 @@
 name: Build
 
 # Every push to main (including merged pull requests) and every pull request:
-# build, run the tests and produce the installer + portable exe as a workflow artifact.
+# build, run the tests and produce the installer + portable exe as a workflow artifact,
+# plus the MSIX package for the Microsoft Store as a second artifact.
 # Pushing a tag like v1.0.0: also publish a GitHub Release with those files attached.
 on:
   push:
@@ -98,6 +99,32 @@ jobs:
         with:
           name: FolderVault-${{ steps.ver.outputs.version }}
           path: dist/*
+          if-no-files-found: error
+
+      # MSIX for the Microsoft Store. The unsigned .msix is the one to upload to Partner Center (the
+      # Store signs it). The _TestSigned copy + .cer are only for installing on your own PC to try it.
+      # Set the MSIX_IDENTITY_NAME / MSIX_PUBLISHER / MSIX_PUBLISHER_DISPLAY_NAME repository variables
+      # (Settings > Secrets and variables > Actions > Variables) to the Partner Center values.
+      - name: Build MSIX package
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: >
+          ./packaging/msix/build-msix.ps1
+          -Version '${{ steps.ver.outputs.version }}'
+          -PublishDir publish/app
+          -OutDir dist-msix
+          -IdentityName "$env:MSIX_IDENTITY_NAME"
+          -Publisher "$env:MSIX_PUBLISHER"
+          -PublisherDisplayName "$env:MSIX_PUBLISHER_DISPLAY_NAME"
+          -TestSign
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FolderVault-MSIX-${{ steps.ver.outputs.version }}
+          path: dist-msix/*
           if-no-files-found: error
 
       - name: Publish GitHub Release
