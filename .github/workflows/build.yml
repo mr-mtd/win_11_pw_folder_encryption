@@ -3,7 +3,7 @@ name: Build
 # Every push to main (including merged pull requests) and every pull request:
 # build, run the tests and produce the installer + portable exe as a workflow artifact,
 # plus the MSIX package for the Microsoft Store as a second artifact.
-# Pushing a tag like v1.0.0: also publish a GitHub Release with those files attached.
+# Pushing a tag like v1.0.0: also publish a GitHub Release with those files (and the MSIX files) attached.
 on:
   push:
     branches: [main]
@@ -131,5 +131,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          # Installer + portable exe, and the MSIX files: the unsigned .msix is the one for
+          # Partner Center; the _TestSigned.msix + .cer are for sideloading to try it out.
+          files: |
+            dist/*
+            dist-msix/*
           generate_release_notes: true
