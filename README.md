@@ -229,6 +229,10 @@ FolderVault.sln
 - Encrypt individual files
 - ARM64 build
 
+## Privacy
+
+FolderVault collects no data and makes no network connections. See the [privacy policy](docs/privacy.md).
+
 ## License
 
 [MIT](LICENSE) © 2026 Mason Dyess

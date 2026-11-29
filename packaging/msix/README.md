@@ -56,6 +56,19 @@ If you also have the Inno Setup version installed, you'll see the old entry unde
    - in `Package.appxmanifest` (`Identity/@Name`, `Identity/@Publisher`, `PublisherDisplayName`), or
    - as GitHub repository **variables** (Settings → Secrets and variables → Actions → Variables): `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER`, `MSIX_PUBLISHER_DISPLAY_NAME`. CI passes them to the build script. They aren't secret, so variables (not secrets) are fine.
    If they don't match, Partner Center rejects the upload.
-5. **Restricted capability `runFullTrust`**: the package declares it because FolderVault is a regular desktop app. In the submission's *Submission options* you'll be asked why; something like "FolderVault is a Win32 desktop app packaged with MSIX; it needs full trust to read and write the folders the user chooses to encrypt and to provide the File Explorer context menu."
-6. **Submission details**: pricing, age rating questionnaire, Store listing (description, at least one screenshot), and a **privacy policy URL** (required since the app handles user files; it can state that FolderVault collects no data and never sends anything over the network).
+5. **Restricted capability `runFullTrust`**: the package declares it because FolderVault is a regular desktop app. Partner Center asks why in the submission's **Submission options** → *Restricted capabilities*. Paste:
+
+   > FolderVault is a Win32 desktop app (.NET, Windows Forms) packaged with MSIX. It needs runFullTrust to read and write the folders the user chooses to encrypt or decrypt anywhere on their drives, and to run as the out-of-process COM server that provides its "Encrypt with FolderVault" File Explorer context menu command (IExplorerCommand). It makes no network connections and collects no data.
+
+6. **Privacy policy URL**: required because the app handles user files. The policy is [`docs/privacy.md`](../../docs/privacy.md). You don't need your own website; use either:
+   - **GitHub Pages (nicer):** once this is merged to `main`, go to repo Settings → Pages → *Build and deployment* → Source **Deploy from a branch**, Branch **main**, folder **/docs** → Save. After a minute the policy is at
+     `https://mr-mtd.github.io/win_11_pw_folder_encryption/privacy.html`
+   - **No setup:** the file on GitHub, once it's on `main`:
+     `https://github.com/mr-mtd/win_11_pw_folder_encryption/blob/main/docs/privacy.md`
+
+   Enter it in the Store listing (**Store listings** → *Privacy policy URL*) and in **Properties** → *Privacy policy URL*.
+
+   Also in **Properties**, answer "Does this product access, collect, or transmit personal information?" with **No**.
+
+   Then fill in pricing, the age rating questionnaire, and the Store listing (description and at least one screenshot).
 7. **Version numbers**: each upload needs a higher version than the last. Build from a tag (`v1.0.0`, `v1.0.1`, …); CI builds from branches are numbered `0.0.<run>.0` and are only for testing.
