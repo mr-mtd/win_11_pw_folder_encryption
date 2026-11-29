@@ -33,7 +33,7 @@ Output goes to `dist-msix\`:
 - `FolderVault_1.0.0.0_x64.msix`: unsigned. Upload this to Partner Center; the Store signs it.
 - `FolderVault_1.0.0.0_x64_TestSigned.msix` and `FolderVault_TestCertificate.cer` (with `-TestSign`): for testing only.
 
-CI builds both on every pull request and uploads them as the `FolderVault-MSIX-<version>` artifact.
+CI builds both on every pull request and uploads them as the `FolderVault-MSIX-<version>` artifact. A tag build (`v1.2.3`) also attaches all three files to the GitHub Release.
 
 ## Try it on your PC before submitting
 
