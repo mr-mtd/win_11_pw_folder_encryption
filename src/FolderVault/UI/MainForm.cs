@@ -1,4 +1,5 @@
 using FolderVault.Crypto;
+using FolderVault.Shell;
 
 namespace FolderVault.UI;
 
@@ -46,23 +47,38 @@ internal sealed class MainForm : Form
         row.Controls.Add(decrypt);
         layout.Controls.Add(row);
 
-        _menuToggle.Margin = new Padding(0, 16, 0, 0);
-        _menuToggle.CheckedChanged += (_, _) => ToggleMenu();
-        layout.Controls.Add(_menuToggle);
-        layout.Controls.Add(new Label
+        if (PackageInfo.IsPackaged)
         {
-            Text = "On Windows 11 it's under \"Show more options\" (or hold Shift while right-clicking).",
-            AutoSize = true,
-            ForeColor = SystemColors.GrayText,
-            MaximumSize = new Size(440, 0),
-            Margin = new Padding(18, 0, 0, 0),
-        });
+            // Store / MSIX install: the package adds the right-click entries itself.
+            layout.Controls.Add(new Label
+            {
+                Text = "Right-click a folder and choose \"Encrypt with FolderVault\", or double-click a .fvault file to decrypt it.",
+                AutoSize = true,
+                ForeColor = SystemColors.GrayText,
+                MaximumSize = new Size(440, 0),
+                Margin = new Padding(0, 16, 0, 0),
+            });
+        }
+        else
+        {
+            _menuToggle.Margin = new Padding(0, 16, 0, 0);
+            _menuToggle.CheckedChanged += (_, _) => ToggleMenu();
+            layout.Controls.Add(_menuToggle);
+            layout.Controls.Add(new Label
+            {
+                Text = "On Windows 11 it's under \"Show more options\" (or hold Shift while right-clicking).",
+                AutoSize = true,
+                ForeColor = SystemColors.GrayText,
+                MaximumSize = new Size(440, 0),
+                Margin = new Padding(18, 0, 0, 0),
+            });
+
+            _updatingToggle = true;
+            _menuToggle.Checked = ShellIntegration.IsRegistered();
+            _updatingToggle = false;
+        }
 
         Controls.Add(layout);
-
-        _updatingToggle = true;
-        _menuToggle.Checked = ShellIntegration.IsRegistered();
-        _updatingToggle = false;
 
         DragEnter += (_, e) =>
         {

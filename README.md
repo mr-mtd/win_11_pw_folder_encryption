@@ -133,7 +133,7 @@ The exact file format is documented at the top of [`VaultFormat.cs`](src/FolderV
 
 - Deleting the original folder uses normal Windows deletion. On SSDs no app can reliably "shred" data, so for strong protection of a whole drive use **BitLocker** alongside FolderVault.
 - While a folder is decrypted, its files are ordinary files on disk. Encrypt it again when you're done.
-- On Windows 11 the menu entry sits under **Show more options**. Putting it in the new compact menu needs a signed MSIX package (see the roadmap).
+- With the installer or portable exe, the Windows 11 menu entry sits under **Show more options**. The Microsoft Store (MSIX) version puts it in the compact menu; see [packaging/msix](packaging/msix/README.md).
 - Files that are open in another program can't be read, so close them before encrypting.
 
 ## Uninstall
@@ -181,7 +181,7 @@ The [**Build** workflow](.github/workflows/build.yml) runs on GitHub's Windows r
 
 | Trigger | What happens |
 |---|---|
-| Pull request (any branch) | Build, run all tests, build the installer and portable exe, upload them as an artifact. |
+| Pull request (any branch) | Build, run all tests, build the installer and portable exe, upload them as an artifact. Also build the MSIX package (unsigned for the Store, plus a test-signed copy) as a second artifact. |
 | Push or merge to `main` | Same as above, versioned `0.0.<run number>`. This is what the build badge at the top reflects. |
 | Tag `v*` (for example `v1.2.0`) | Same as above, versioned from the tag, and a **GitHub Release** is published with both downloads attached and release notes generated from the merged PRs. |
 | Manual (**Run workflow** button) | Same as a push. |
@@ -201,10 +201,12 @@ FolderVault.sln
 ├─ src/FolderVault/            the app (.NET 10, Windows Forms)
 │  ├─ Crypto/                  file format, encrypt/decrypt streams, folder archive, operations
 │  ├─ UI/                      main window, password dialog, progress dialog, flows
+│  ├─ Shell/                   Windows 11 context menu handler (IExplorerCommand, MSIX only)
 │  ├─ ShellIntegration.cs      right-click menu + .fvault association (per user, HKCU)
 │  └─ Program.cs               command-line entry point
 ├─ tests/FolderVault.Tests/    xUnit tests (round trips, tampering, wrong password, unsafe paths…)
 ├─ installer/FolderVault.iss   Inno Setup script
+├─ packaging/msix/             MSIX manifest, logos and build script for the Microsoft Store
 └─ .github/workflows/build.yml CI build, tests and releases
 ```
 
@@ -222,10 +224,14 @@ FolderVault.sln
 ## Roadmap
 
 - Code signing (removes the SmartScreen warning)
-- Entry in the Windows 11 top-level context menu (sparse MSIX package + `IExplorerCommand`)
+- Microsoft Store release (MSIX package + `IExplorerCommand` menu entry are in [packaging/msix](packaging/msix/README.md); Store submission pending)
 - Argon2id key derivation
 - Encrypt individual files
 - ARM64 build
+
+## Privacy
+
+FolderVault collects no data and makes no network connections. See the [privacy policy](docs/privacy.md).
 
 ## License
 
