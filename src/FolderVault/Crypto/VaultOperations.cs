@@ -27,7 +27,8 @@ public static class VaultOperations
 
         string parent = Path.GetDirectoryName(full)!;
         string output = UniquePath(Path.Combine(parent, scan.Root.Name + VaultFormat.Extension), isDirectory: false);
-        string partial = output + ".partial";
+        // Pick a free name: a leftover ".partial" (or anyone else's file) must never be reused or deleted.
+        string partial = UniquePath(output + ".partial", isDirectory: false);
 
         // Writing and (optionally) verifying each count for half the progress bar.
         double writeShare = deleteOriginal ? 0.5 : 1.0;
@@ -176,8 +177,13 @@ public static class VaultOperations
         foreach (var sf in exact)
         {
             string p = Environment.GetFolderPath(sf);
-            if (p.Length > 0 && Same(Normalize(p), full))
+            if (p.Length == 0) continue;
+            string special = Normalize(p);
+            if (Same(special, full))
                 throw new VaultException("This is a special Windows folder and can't be encrypted. Choose a folder inside it instead.");
+            // Also refuse parents of these folders, such as C:\Users, which would take whole profiles with them.
+            if (IsInside(special, full))
+                throw new VaultException("This folder contains a special Windows folder (such as your user profile) and can't be encrypted.");
         }
 
         Environment.SpecialFolder[] trees =
@@ -189,8 +195,12 @@ public static class VaultOperations
         foreach (var sf in trees)
         {
             string p = Environment.GetFolderPath(sf);
-            if (p.Length > 0 && IsInside(full, Normalize(p)))
+            if (p.Length == 0) continue;
+            string tree = Normalize(p);
+            if (IsInside(full, tree))
                 throw new VaultException("Folders inside Windows or Program Files can't be encrypted.");
+            if (IsInside(tree, full))
+                throw new VaultException("This folder contains Windows or Program Files and can't be encrypted.");
         }
 
         if (IsInside(Normalize(AppContext.BaseDirectory), full))

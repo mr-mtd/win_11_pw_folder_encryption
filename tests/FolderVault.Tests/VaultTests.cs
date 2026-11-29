@@ -271,6 +271,44 @@ public sealed class FolderTests : IDisposable
     }
 
     [Fact]
+    public void ParentOfUserProfileIsRefused()
+    {
+        string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string? parent = Path.GetDirectoryName(profile);
+        if (string.IsNullOrEmpty(parent) || Path.GetPathRoot(parent) == parent) return; // e.g. profile directly under a drive root
+        Assert.ThrowsAny<VaultException>(() => VaultOperations.EnsureFolderAllowed(parent));
+    }
+
+    [Fact]
+    public void LeftoverPartialFileIsNotTouched()
+    {
+        string folder = MakeSampleFolder();
+        string leftover = Path.Combine(_work, "My Stuff.fvault.partial");
+        File.WriteAllText(leftover, "not ours");
+
+        string vault = VaultOperations.EncryptFolder(folder, Password, deleteOriginal: true, null, default, Iter);
+
+        Assert.Equal(Path.Combine(_work, "My Stuff.fvault"), vault);
+        Assert.Equal("not ours", File.ReadAllText(leftover));
+    }
+
+    [Theory]
+    [InlineData("CON")]
+    [InlineData("nul.txt")]
+    [InlineData("COM1")]
+    [InlineData("lpt9.log")]
+    [InlineData("trailing.")]
+    [InlineData("trailing ")]
+    public void ReservedOrAmbiguousNamesAreUnsafe(string name) => Assert.False(FolderArchive.IsSafeName(name));
+
+    [Theory]
+    [InlineData("readme.txt")]
+    [InlineData("CONTRACT.pdf")]
+    [InlineData("COM10")]
+    [InlineData(".hidden")]
+    public void OrdinaryNamesAreSafe(string name) => Assert.True(FolderArchive.IsSafeName(name));
+
+    [Fact]
     public void FolderWithLinkIsRefusedBeforeAnythingIsWritten()
     {
         string folder = MakeSampleFolder();

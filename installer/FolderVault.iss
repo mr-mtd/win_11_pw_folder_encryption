@@ -1,5 +1,5 @@
 ; Inno Setup script for FolderVault.
-; Built automatically by .github/workflows/release.yml. To build locally:
+; Built automatically by .github/workflows/build.yml. To build locally:
 ;   dotnet publish src/FolderVault -c Release -r win-x64 --self-contained -o publish/app
 ;   "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.0.0 installer\FolderVault.iss
 
